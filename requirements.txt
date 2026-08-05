@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlmodel
+jinja2
+python-multipart
+httpx
+psycopg2-binary
+pytest
+httpx

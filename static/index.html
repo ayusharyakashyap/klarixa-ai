@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Notification Service — Demo UI</title>
+    <style>
+      body{font-family:Inter,Arial,Helvetica,sans-serif;max-width:900px;margin:32px auto;color:#111}
+      label{display:block;margin-top:8px}
+      input,select,textarea{width:100%;padding:8px;margin-top:4px}
+      button{margin-top:12px;padding:8px 12px}
+      .row{display:flex;gap:12px}
+      .small{width:120px}
+      .status{margin-top:12px;padding:8px;border:1px solid #ddd}
+    </style>
+  </head>
+  <body>
+    <h1>Notification Service — Demo</h1>
+    <form id="form">
+      <label>User ID<input id="user_id" value="user123" /></label>
+      <label>Message<textarea id="message">Hello from demo</textarea></label>
+      <div class="row">
+        <div>
+          <label>Channels</label>
+          <label><input type="checkbox" value="email" checked /> Email</label>
+          <label><input type="checkbox" value="sms" /> SMS</label>
+          <label><input type="checkbox" value="push" /> Push</label>
+        </div>
+        <div>
+          <label>Priority<select id="priority"><option value="normal">normal</option><option value="high">high</option><option value="critical">critical</option><option value="low">low</option></select></label>
+        </div>
+      </div>
+      <button type="submit">Send Notification</button>
+    </form>
+
+    <div id="result" class="status" style="display:none"></div>
+
+    <script>
+      const form = document.getElementById('form')
+      const result = document.getElementById('result')
+      form.addEventListener('submit', async (e)=>{
+        e.preventDefault()
+        const user_id = document.getElementById('user_id').value
+        const message = document.getElementById('message').value
+        const channels = Array.from(document.querySelectorAll('input[type=checkbox]:checked')).map(n=>n.value)
+        const priority = document.getElementById('priority').value
+        result.style.display='block'; result.textContent='Sending...'
+        const res = await fetch('/notifications', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id, message, channels, priority})})
+        const data = await res.json()
+        result.textContent = 'Created id: '+data.id + ' — polling status...'
+        const id = data.id
+        const poll = setInterval(async ()=>{
+          const s = await fetch('/notifications/'+id)
+          if(s.status!==200){ return }
+          const j = await s.json()
+          result.textContent = JSON.stringify(j,null,2)
+          // stop when final
+          if(j.notification.status === 'sent' || j.notification.status === 'failed'){
+            clearInterval(poll)
+          }
+        }, 800)
+      })
+    </script>
+  </body>
+</html>
